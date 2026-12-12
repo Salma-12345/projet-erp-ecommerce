@@ -1,0 +1,25 @@
+{
+    'name': 'SmartTech Store AI',
+    'version': '19.0.1.0.0',
+    'summary': 'Intelligent after-sales service (SAV) with n8n and Gemini',
+    'category': 'Website',
+    'depends': [
+        'base',
+        'mail',
+        'website',
+        'website_sale',
+        'sale_management',
+        'stock',
+        'account',
+        'base_automation',
+    ],
+    'data': [
+        'security/ir.model.access.csv',
+        'data/sequence.xml',
+        'views/ticket_views.xml',
+        'data/automation.xml',
+    ],
+    'installable': True,
+    'application': True,
+    'license': 'LGPL-3',
+}
