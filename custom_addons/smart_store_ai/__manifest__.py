@@ -21,6 +21,7 @@
         'views/ticket_views.xml',
         'views/ticket_views_lot4.xml',
         'views/sav_links_settings_views.xml',
+        'data/demo_data.xml',
         'data/automation.xml',
     ],
     'installable': True,
