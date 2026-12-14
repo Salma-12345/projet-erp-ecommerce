@@ -23,6 +23,7 @@
         'views/sav_links_settings_views.xml',
         'data/demo_data.xml',
         'data/automation.xml',
+        'data/automation_lot4.xml',
     ],
     'installable': True,
     'application': True,
