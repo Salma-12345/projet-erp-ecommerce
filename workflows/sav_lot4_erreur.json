@@ -1,0 +1,214 @@
+{
+  "name": "SAV - Lot 4 workflow d'erreur",
+  "nodes": [
+    {
+      "id": "782be6f8-6bb3-4316-8b19-a07e1ede5a9e",
+      "name": "Erreur dans un workflow SAV",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "766d27c1-3cee-45dc-93c5-ba92a74f78f2",
+      "name": "Lire l'exécution échouée",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=http://localhost:5678/api/v1/executions/{{ $json.execution.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "includeData",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "kvdPSafS2BYPw7CO",
+          "name": "n8n API (lecture exécutions)"
+        }
+      }
+    },
+    {
+      "id": "c93461fb-6177-4aa7-9443-1fea54f9a313",
+      "name": "Retrouver le ticket",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Retrouve l'identifiant du ticket dans les données de l'exécution qui a échoué\nconst exec = $input.first().json;\nconst run = exec.data && exec.data.resultData && exec.data.resultData.runData || {};\nlet ticketId = null;\nfor (const name of Object.keys(run)) {\n  for (const r of run[name]) {\n    const items = (r.data && r.data.main && r.data.main[0]) || [];\n    for (const it of items) {\n      const j = it.json || {};\n      ticketId = ticketId || (j.body && j.body.ticket_id) || j.ticket_id || null;\n    }\n  }\n}\nconst err = $('Erreur dans un workflow SAV').first().json;\nreturn [{ json: {\n  ticket_id: ticketId,\n  workflow: err.workflow && err.workflow.name,\n  node: err.execution && err.execution.lastNodeExecuted,\n  message: (err.execution && err.execution.error && err.execution.error.message) || 'erreur inconnue',\n}}];"
+      }
+    },
+    {
+      "id": "8d55a4d1-7df3-4e8f-8b5b-523acaa40c9b",
+      "name": "Ticket trouvé ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e0fb9ebb-3d4b-49ae-a798-64dac3707fc1",
+              "leftValue": "={{ !!$json.ticket_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "33c49605-dd25-407d-b90b-50b5c1a29e92",
+      "name": "Passer en « Analyse échouée »",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        -100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=http://odoo:8069/smart/api/sav/{{ $json.ticket_id }}/result",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ state: 'analysis_failed', force: true, decision_reason: 'Échec du workflow ' + $json.workflow + ' (nœud ' + $json.node + ') : ' + $json.message + '. Traitement manuel nécessaire.' }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Gk7Qqzx3HPQPqLfI",
+          "name": "SmartTech jeton API (local)"
+        }
+      }
+    },
+    {
+      "id": "b9860feb-4fe3-4cd9-8c44-077c33f725ad",
+      "name": "Prévenir l'équipe SAV",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "fromEmail": "sav@smarttech-store.tn",
+        "toEmail": "=admin@projet.com",
+        "subject": "=[SAV] Échec du workflow {{ $('Retrouver le ticket').first().json.workflow }}",
+        "emailFormat": "html",
+        "html": "=<p>Le workflow <b>{{ $('Retrouver le ticket').first().json.workflow }}</b> a échoué au nœud <b>{{ $('Retrouver le ticket').first().json.node }}</b>.</p><p>Erreur : {{ $('Retrouver le ticket').first().json.message }}</p><p>Ticket concerné : {{ $('Retrouver le ticket').first().json.ticket_id || 'non identifié' }}</p>",
+        "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "id": "cryxlFF5Dw3ecT7D",
+          "name": "Mailpit (test local)"
+        }
+      },
+      "webhookId": "a7b49b84-fa69-4a73-b481-06c0e0131f9b"
+    }
+  ],
+  "connections": {
+    "Erreur dans un workflow SAV": {
+      "main": [
+        [
+          {
+            "node": "Lire l'exécution échouée",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire l'exécution échouée": {
+      "main": [
+        [
+          {
+            "node": "Retrouver le ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrouver le ticket": {
+      "main": [
+        [
+          {
+            "node": "Ticket trouvé ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ticket trouvé ?": {
+      "main": [
+        [
+          {
+            "node": "Passer en « Analyse échouée »",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prévenir l'équipe SAV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Passer en « Analyse échouée »": {
+      "main": [
+        [
+          {
+            "node": "Prévenir l'équipe SAV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

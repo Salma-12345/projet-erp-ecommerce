@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Lot 4 : quand un ticket passe à « À valider », Odoo prévient n8n
+         (événement to_validate) qui notifie le responsable SAV. -->
+    <record id="server_action_ticket_to_validate" model="ir.actions.server">
+        <field name="name">SAV : ticket à valider, notifier le responsable via n8n</field>
+        <field name="model_id" ref="model_smart_sav_ticket"/>
+        <field name="state">code</field>
+        <field name="code">records._send_to_n8n('to_validate')</field>
+    </record>
+
+    <record id="automation_ticket_to_validate" model="base.automation">
+        <field name="name">SAV : ticket à valider, appel n8n</field>
+        <field name="model_id" ref="model_smart_sav_ticket"/>
+        <field name="trigger">on_create_or_write</field>
+        <field name="trigger_field_ids" eval="[(6, 0, [ref('field_smart_sav_ticket__state')])]"/>
+        <field name="filter_pre_domain">[('state', '!=', 'to_validate')]</field>
+        <field name="filter_domain">[('state', '=', 'to_validate')]</field>
+        <field name="action_server_ids" eval="[(4, ref('server_action_ticket_to_validate'))]"/>
+    </record>
+</odoo>
