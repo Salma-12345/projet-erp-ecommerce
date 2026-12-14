@@ -1,7 +1,7 @@
 {
-    'name': 'SmartTech Store AI',
+    'name': 'SmartTech Store - SAV intelligent',
     'version': '19.0.1.0.0',
-    'summary': 'Intelligent after-sales service (SAV) with n8n and Gemini',
+    'summary': 'Service après-vente intelligent avec n8n et Gemini',
     'category': 'Website',
     'depends': [
         'base',
@@ -16,6 +16,7 @@
     'data': [
         'security/ir.model.access.csv',
         'data/sequence.xml',
+        'data/sav_category_data.xml',
         'views/ticket_views.xml',
         'data/automation.xml',
     ],
