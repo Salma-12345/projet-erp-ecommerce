@@ -2,7 +2,7 @@
   "name": "SAV - Lot 4 workflow d'erreur",
   "nodes": [
     {
-      "id": "782be6f8-6bb3-4316-8b19-a07e1ede5a9e",
+      "id": "f2da42d7-79a5-41df-90ed-73ce079aadff",
       "name": "Erreur dans un workflow SAV",
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
@@ -13,12 +13,12 @@
       "parameters": {}
     },
     {
-      "id": "766d27c1-3cee-45dc-93c5-ba92a74f78f2",
+      "id": "e1d32253-aa79-462c-81a7-6130def9b317",
       "name": "Lire l'exécution échouée",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        220,
+        260,
         0
       ],
       "parameters": {
@@ -45,12 +45,12 @@
       }
     },
     {
-      "id": "c93461fb-6177-4aa7-9443-1fea54f9a313",
+      "id": "3807af6d-0eec-4f52-9e3a-012fd43597d4",
       "name": "Retrouver le ticket",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        440,
+        520,
         0
       ],
       "parameters": {
@@ -58,12 +58,12 @@
       }
     },
     {
-      "id": "8d55a4d1-7df3-4e8f-8b5b-523acaa40c9b",
+      "id": "8b7d23d0-7434-49fa-a424-aa57bdda2d78",
       "name": "Ticket trouvé ?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        660,
+        780,
         0
       ],
       "parameters": {
@@ -76,7 +76,7 @@
           },
           "conditions": [
             {
-              "id": "e0fb9ebb-3d4b-49ae-a798-64dac3707fc1",
+              "id": "97c892ff-ec28-4406-b6f4-94f6fa59e872",
               "leftValue": "={{ !!$json.ticket_id }}",
               "rightValue": "",
               "operator": {
@@ -92,13 +92,13 @@
       }
     },
     {
-      "id": "33c49605-dd25-407d-b90b-50b5c1a29e92",
+      "id": "c6284f2c-1be3-449e-aad5-b4ecda3b0140",
       "name": "Passer en « Analyse échouée »",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        880,
-        -100
+        1040,
+        -120
       ],
       "parameters": {
         "method": "POST",
@@ -118,12 +118,12 @@
       }
     },
     {
-      "id": "b9860feb-4fe3-4cd9-8c44-077c33f725ad",
+      "id": "14bec577-4e67-4c63-a338-f3f750ddaf07",
       "name": "Prévenir l'équipe SAV",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
       "position": [
-        1100,
+        1300,
         0
       ],
       "parameters": {
@@ -132,7 +132,9 @@
         "subject": "=[SAV] Échec du workflow {{ $('Retrouver le ticket').first().json.workflow }}",
         "emailFormat": "html",
         "html": "=<p>Le workflow <b>{{ $('Retrouver le ticket').first().json.workflow }}</b> a échoué au nœud <b>{{ $('Retrouver le ticket').first().json.node }}</b>.</p><p>Erreur : {{ $('Retrouver le ticket').first().json.message }}</p><p>Ticket concerné : {{ $('Retrouver le ticket').first().json.ticket_id || 'non identifié' }}</p>",
-        "options": {}
+        "options": {
+          "appendAttribution": false
+        }
       },
       "credentials": {
         "smtp": {
@@ -140,7 +142,7 @@
           "name": "Mailpit (test local)"
         }
       },
-      "webhookId": "a7b49b84-fa69-4a73-b481-06c0e0131f9b"
+      "webhookId": "d4356812-cf84-4498-b7b7-8edc6c232e4b"
     }
   ],
   "connections": {
