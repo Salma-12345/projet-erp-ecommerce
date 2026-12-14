@@ -14,10 +14,13 @@
         'base_automation',
     ],
     'data': [
+        'security/smart_sav_groups.xml',
         'security/ir.model.access.csv',
         'data/sequence.xml',
         'data/sav_category_data.xml',
         'views/ticket_views.xml',
+        'views/ticket_views_lot4.xml',
+        'views/sav_links_settings_views.xml',
         'data/automation.xml',
     ],
     'installable': True,

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Lot 4 : boutons intelligents sur la commande et la fiche client -->
+    <record id="view_order_form_sav_button" model="ir.ui.view">
+        <field name="name">sale.order.form.sav.button</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_sav_tickets" type="object" class="oe_stat_button"
+                        icon="fa-wrench" invisible="sav_ticket_count == 0"
+                        groups="smart_store_ai.group_sav_user">
+                    <field name="sav_ticket_count" widget="statinfo" string="Tickets SAV"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_partner_form_sav_button" model="ir.ui.view">
+        <field name="name">res.partner.form.sav.button</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_sav_tickets" type="object" class="oe_stat_button"
+                        icon="fa-wrench" invisible="sav_ticket_count == 0"
+                        groups="smart_store_ai.group_sav_user">
+                    <field name="sav_ticket_count" widget="statinfo" string="Tickets SAV"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Lot 4 : page Paramètres du module -->
+    <record id="res_config_settings_view_form_smart_sav" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.smart.sav</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="90"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="SAV Intelligent" string="SAV Intelligent" name="smart_store_ai"
+                     groups="smart_store_ai.group_sav_manager">
+                    <block title="Connexion à n8n">
+                        <setting help="Adresse du webhook n8n qui reçoit les événements des tickets.">
+                            <field name="smart_store_n8n_webhook_url"
+                                   placeholder="http://n8n:5678/webhook/sav-ticket"/>
+                        </setting>
+                        <setting help="Jeton secret partagé : envoyé à n8n et exigé sur les routes /smart/api.">
+                            <field name="smart_store_api_token" password="True"/>
+                        </setting>
+                    </block>
+                    <block title="Règles métier">
+                        <setting help="Nombre de jours après la commande pendant lesquels un retour est accepté.">
+                            <field name="smart_store_return_days"/>
+                        </setting>
+                        <setting help="Durée de la garantie à partir de la date de commande.">
+                            <field name="smart_store_warranty_months"/>
+                        </setting>
+                        <setting help="Utilisateur qui reçoit l'activité « Préparer le retour du produit ».">
+                            <field name="smart_store_stock_user_id"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_smart_sav_settings" model="ir.actions.act_window">
+        <field name="name">Paramètres</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_id" ref="res_config_settings_view_form_smart_sav"/>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'smart_store_ai', 'bin_size': False}</field>
+    </record>
+
+    <menuitem id="menu_smart_sav_settings" name="Paramètres" parent="menu_smart_sav_config"
+              action="action_smart_sav_settings" sequence="20"/>
+</odoo>

@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Lot 4 (Mohamed Gharbi) : vues back-office du ticket, construites sur les vues du lot 2 -->
+
+    <!-- Liste -->
+    <record id="view_smart_sav_ticket_list_lot4" model="ir.ui.view">
+        <field name="name">smart.sav.ticket.list.lot4</field>
+        <field name="model">smart.sav.ticket</field>
+        <field name="inherit_id" ref="view_smart_sav_ticket_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="attributes">
+                <attribute name="decoration-danger">deadline_exceeded</attribute>
+                <attribute name="decoration-muted">state in ('resolved', 'refused')</attribute>
+            </xpath>
+            <xpath expr="//field[@name='ticket_type']" position="after">
+                <field name="category_id" optional="show"/>
+                <field name="priority" widget="badge" optional="show"
+                       decoration-danger="priority == 'urgent'"
+                       decoration-warning="priority == 'high'"
+                       decoration-info="priority == 'normal'"/>
+                <field name="sentiment" optional="hide"/>
+            </xpath>
+            <xpath expr="//field[@name='state']" position="attributes">
+                <attribute name="widget">badge</attribute>
+                <attribute name="decoration-success">state in ('accepted', 'resolved')</attribute>
+                <attribute name="decoration-danger">state in ('refused', 'analysis_failed')</attribute>
+                <attribute name="decoration-warning">state == 'to_validate'</attribute>
+                <attribute name="decoration-info">state in ('new', 'analyzing', 'in_progress')</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Formulaire : boutons d'action, onglets IA et décision -->
+    <record id="view_smart_sav_ticket_form_lot4" model="ir.ui.view">
+        <field name="name">smart.sav.ticket.form.lot4</field>
+        <field name="model">smart.sav.ticket</field>
+        <field name="inherit_id" ref="view_smart_sav_ticket_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/field[@name='state']" position="before">
+                <button name="action_analyze" type="object" string="Analyser avec l'IA"
+                        class="btn-primary" icon="fa-magic"
+                        invisible="state not in ('new', 'analysis_failed')"/>
+                <button name="action_analyze" type="object" string="Relancer l'analyse"
+                        icon="fa-refresh"
+                        invisible="state != 'to_validate'"/>
+                <button name="action_open_validate" type="object" string="Valider"
+                        class="btn-success" icon="fa-check"
+                        invisible="state != 'to_validate'"
+                        groups="smart_store_ai.group_sav_manager"/>
+                <button name="action_open_refuse" type="object" string="Refuser"
+                        class="btn-danger" icon="fa-times"
+                        invisible="state != 'to_validate'"
+                        groups="smart_store_ai.group_sav_manager"/>
+                <button name="action_start" type="object" string="Démarrer le traitement"
+                        class="btn-primary" invisible="state != 'accepted'"/>
+                <button name="action_resolve" type="object" string="Marquer résolu"
+                        class="btn-success" icon="fa-flag-checkered"
+                        invisible="state not in ('accepted', 'in_progress')"/>
+            </xpath>
+            <xpath expr="//header/field[@name='state']" position="attributes">
+                <attribute name="statusbar_visible">new,analyzing,to_validate,accepted,in_progress,resolved</attribute>
+            </xpath>
+            <xpath expr="//div[hasclass('oe_title')]" position="before">
+                <widget name="web_ribbon" title="Urgent" bg_color="text-bg-danger"
+                        invisible="priority != 'urgent'"/>
+                <widget name="web_ribbon" title="Délai dépassé" bg_color="text-bg-warning"
+                        invisible="not deadline_exceeded or priority == 'urgent'"/>
+            </xpath>
+            <xpath expr="//field[@name='ticket_type']" position="after">
+                <field name="category_id"/>
+                <field name="priority" widget="badge"
+                       decoration-danger="priority == 'urgent'"
+                       decoration-warning="priority == 'high'"/>
+            </xpath>
+            <xpath expr="//field[@name='description']" position="replace">
+                <notebook>
+                    <page string="Description" name="description">
+                        <field name="description" placeholder="Décrivez le problème..."/>
+                    </page>
+                    <page string="Analyse IA" name="ai_analysis">
+                        <group>
+                            <group>
+                                <field name="sentiment"/>
+                                <field name="ai_analysis_date"/>
+                            </group>
+                        </group>
+                        <group string="Résumé">
+                            <field name="ai_summary" nolabel="1" colspan="2"/>
+                        </group>
+                        <group string="Constat sur la photo">
+                            <field name="ai_photo_finding" nolabel="1" colspan="2"/>
+                        </group>
+                        <group string="Motif de décision proposé">
+                            <field name="ai_decision_reason" nolabel="1" colspan="2"/>
+                        </group>
+                        <group string="Brouillon de réponse">
+                            <field name="ai_draft_reply" nolabel="1" colspan="2"/>
+                        </group>
+                    </page>
+                    <page string="Décision" name="decision"
+                          invisible="not decision and not final_reply">
+                        <group>
+                            <group>
+                                <field name="decision"/>
+                                <field name="decision_user_id"/>
+                                <field name="decision_date"/>
+                            </group>
+                        </group>
+                        <group string="Commentaire du responsable">
+                            <field name="decision_comment" nolabel="1" colspan="2"/>
+                        </group>
+                        <group string="Réponse finale envoyée au client">
+                            <field name="final_reply" nolabel="1" colspan="2"/>
+                        </group>
+                    </page>
+                </notebook>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Kanban par état -->
+    <record id="view_smart_sav_ticket_kanban" model="ir.ui.view">
+        <field name="name">smart.sav.ticket.kanban</field>
+        <field name="model">smart.sav.ticket</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" records_draggable="0" group_create="0"
+                    group_delete="0" group_edit="0" highlight_color="color">
+                <field name="color"/>
+                <field name="deadline_exceeded"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="name" class="fw-bold"/>
+                            <field name="priority" widget="badge"
+                                   decoration-danger="priority == 'urgent'"
+                                   decoration-warning="priority == 'high'"
+                                   decoration-info="priority == 'normal'"/>
+                        </div>
+                        <field name="partner_id"/>
+                        <div class="text-muted">
+                            <field name="ticket_type"/> · <field name="category_id"/>
+                        </div>
+                        <field name="ai_summary" class="small text-truncate"/>
+                        <footer>
+                            <span t-if="record.deadline_exceeded.raw_value"
+                                  class="badge text-bg-danger">Délai dépassé</span>
+                            <field name="activity_ids" widget="kanban_activity"/>
+                            <field name="user_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Recherche : filtres urgents, délai dépassé, mes tickets -->
+    <record id="view_smart_sav_ticket_search" model="ir.ui.view">
+        <field name="name">smart.sav.ticket.search</field>
+        <field name="model">smart.sav.ticket</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="sale_order_id"/>
+                <field name="product_id"/>
+                <field name="category_id"/>
+                <filter name="urgent" string="Urgents"
+                        domain="[('priority', 'in', ('high', 'urgent'))]"/>
+                <filter name="deadline_exceeded" string="Délai dépassé"
+                        domain="[('deadline_exceeded', '=', True)]"/>
+                <filter name="my_tickets" string="Mes tickets"
+                        domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="to_validate" string="À valider"
+                        domain="[('state', '=', 'to_validate')]"/>
+                <filter name="open" string="Ouverts"
+                        domain="[('state', 'not in', ('resolved', 'refused'))]"/>
+                <separator/>
+                <filter name="group_state" string="État" context="{'group_by': 'state'}"/>
+                <filter name="group_priority" string="Priorité" context="{'group_by': 'priority'}"/>
+                <filter name="group_category" string="Catégorie" context="{'group_by': 'category_id'}"/>
+                <filter name="group_type" string="Type" context="{'group_by': 'ticket_type'}"/>
+                <filter name="group_user" string="Responsable" context="{'group_by': 'user_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- Pivot et graphique pour le suivi -->
+    <record id="view_smart_sav_ticket_pivot" model="ir.ui.view">
+        <field name="name">smart.sav.ticket.pivot</field>
+        <field name="model">smart.sav.ticket</field>
+        <field name="arch" type="xml">
+            <pivot string="Analyse des tickets SAV" sample="1">
+                <field name="category_id" type="row"/>
+                <field name="state" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_smart_sav_ticket_graph" model="ir.ui.view">
+        <field name="name">smart.sav.ticket.graph</field>
+        <field name="model">smart.sav.ticket</field>
+        <field name="arch" type="xml">
+            <graph string="Tickets SAV" type="bar" sample="1">
+                <field name="category_id"/>
+                <field name="priority"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- Action principale (celle du lot 2, complétée) -->
+    <record id="action_smart_sav_ticket" model="ir.actions.act_window">
+        <field name="name">Tickets SAV</field>
+        <field name="res_model">smart.sav.ticket</field>
+        <field name="view_mode">kanban,list,form,pivot,graph</field>
+        <field name="search_view_id" ref="view_smart_sav_ticket_search"/>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aucun ticket SAV pour le moment</p>
+            <p>Les demandes déposées par les clients sur /sav apparaissent ici.</p>
+        </field>
+    </record>
+
+    <record id="action_smart_sav_ticket_analysis" model="ir.actions.act_window">
+        <field name="name">Analyse SAV</field>
+        <field name="res_model">smart.sav.ticket</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="search_view_id" ref="view_smart_sav_ticket_search"/>
+    </record>
+
+    <!-- Catégories (modèle du lot 3) -->
+    <record id="view_smart_sav_category_list" model="ir.ui.view">
+        <field name="name">smart.sav.category.list</field>
+        <field name="model">smart.sav.category</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="name"/>
+                <field name="description"/>
+                <field name="target_delay"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_smart_sav_category" model="ir.actions.act_window">
+        <field name="name">Catégories SAV</field>
+        <field name="res_model">smart.sav.category</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <!-- Assistant de décision -->
+    <record id="view_smart_sav_decision_wizard_form" model="ir.ui.view">
+        <field name="name">smart.sav.decision.wizard.form</field>
+        <field name="model">smart.sav.decision.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="ticket_id"/>
+                    <field name="decision"/>
+                    <field name="comment" placeholder="Commentaire facultatif pour la réponse au client"/>
+                </group>
+                <group string="Brouillon de réponse proposé par l'IA" invisible="not ai_draft_reply">
+                    <field name="ai_draft_reply" nolabel="1" colspan="2"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Confirmer" class="btn-primary"/>
+                    <button string="Annuler" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Menus -->
+    <record id="menu_smart_sav_root" model="ir.ui.menu">
+        <field name="name">SAV Intelligent</field>
+        <field name="group_ids" eval="[(4, ref('group_sav_user'))]"/>
+    </record>
+    <menuitem id="menu_smart_sav_analysis" name="Analyse" parent="menu_smart_sav_root"
+              action="action_smart_sav_ticket_analysis" sequence="20"/>
+    <menuitem id="menu_smart_sav_config" name="Configuration" parent="menu_smart_sav_root"
+              sequence="90" groups="group_sav_manager"/>
+    <menuitem id="menu_smart_sav_categories" name="Catégories" parent="menu_smart_sav_config"
+              action="action_smart_sav_category" sequence="10"/>
+</odoo>
