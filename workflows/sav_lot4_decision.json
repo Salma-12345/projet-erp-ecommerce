@@ -2,13 +2,13 @@
   "name": "SAV - Lot 4 décision et pilotage",
   "nodes": [
     {
-      "id": "2f161ef5-6097-4ea0-9074-2619a257bc0a",
+      "id": "c520d9a0-5551-4470-96bf-c530c6ee9e6c",
       "name": "Webhook SAV",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
       "position": [
         0,
-        200
+        220
       ],
       "parameters": {
         "httpMethod": "POST",
@@ -16,7 +16,7 @@
         "authentication": "headerAuth",
         "options": {}
       },
-      "webhookId": "c8acd258-d476-40ca-b5f8-9edb32677121",
+      "webhookId": "5fd641bb-984c-495c-b77b-bd0cd77de221",
       "credentials": {
         "httpHeaderAuth": {
           "id": "Gk7Qqzx3HPQPqLfI",
@@ -25,13 +25,13 @@
       }
     },
     {
-      "id": "258bdc7b-8bad-4c9a-9d8a-c7af53e344cf",
+      "id": "b844ccd3-81f8-4dce-91bf-c126ed538ac4",
       "name": "Décision ?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        220,
-        200
+        240,
+        220
       ],
       "parameters": {
         "conditions": {
@@ -43,7 +43,7 @@
           },
           "conditions": [
             {
-              "id": "c5f97969-45eb-448f-b378-64b1994b5ca6",
+              "id": "80a35c85-4efb-45cf-a080-3a33944378d4",
               "leftValue": "={{ $json.body.event === 'decision' }}",
               "rightValue": "",
               "operator": {
@@ -59,13 +59,13 @@
       }
     },
     {
-      "id": "273042cd-20ee-4dcd-af29-6f402ab5ccdc",
+      "id": "c656304a-f5f8-49cd-b6c4-8b64cf234360",
       "name": "À valider ?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        440,
-        400
+        480,
+        420
       ],
       "parameters": {
         "conditions": {
@@ -77,7 +77,7 @@
           },
           "conditions": [
             {
-              "id": "d6bd582b-ef78-4d22-b555-52a442d6ca10",
+              "id": "c688944a-3d26-4e48-8dde-aa2485a2c0c7",
               "leftValue": "={{ $json.body.event === 'to_validate' }}",
               "rightValue": "",
               "operator": {
@@ -93,24 +93,24 @@
       }
     },
     {
-      "id": "7089723e-5335-41b1-b203-a36d8338affe",
+      "id": "8782499e-0c9f-4661-90a9-7248c6584a5b",
       "name": "Autre événement (lots 1 et 3)",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        660,
-        520
+        720,
+        560
       ],
       "parameters": {}
     },
     {
-      "id": "efbde2e9-15e2-4d62-a1ff-c1f612575f54",
+      "id": "a31cd841-869d-4ccb-a124-e2ae73abf2bc",
       "name": "Lire le ticket",
       "type": "n8n-nodes-base.odoo",
       "typeVersion": 2,
       "position": [
-        440,
-        100
+        480,
+        80
       ],
       "parameters": {
         "authentication": "odooApi",
@@ -139,13 +139,13 @@
       }
     },
     {
-      "id": "e60ea9c2-d073-4d40-b956-5c28d28a2e5d",
+      "id": "02888064-297e-41bc-85fc-81592facd63a",
       "name": "Déjà répondu ?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        550,
-        100
+        720,
+        80
       ],
       "parameters": {
         "conditions": {
@@ -157,7 +157,7 @@
           },
           "conditions": [
             {
-              "id": "262b9456-d069-403f-a7ef-ad70a608e004",
+              "id": "c4c4cb77-ebb9-4d8b-b75e-308114f9575a",
               "leftValue": "={{ !!$json.final_reply }}",
               "rightValue": "",
               "operator": {
@@ -173,24 +173,24 @@
       }
     },
     {
-      "id": "1f77643f-3756-4b86-ba93-9c4c95a7dcee",
+      "id": "42022674-9f93-4468-9025-3b7deb656791",
       "name": "Réponse déjà envoyée (pas de doublon)",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        660,
-        -60
+        980,
+        -120
       ],
       "parameters": {}
     },
     {
-      "id": "7f0d7e05-b4fe-4ed6-8e90-032fecf13e98",
+      "id": "2129225a-dabf-4ae8-b927-38d1a7e7a1de",
       "name": "Rédiger la réponse (Gemini)",
       "type": "@n8n/n8n-nodes-langchain.googleGemini",
       "typeVersion": 1.1,
       "position": [
-        660,
-        100
+        980,
+        80
       ],
       "parameters": {
         "resource": "text",
@@ -223,12 +223,12 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "ad9344c3-5c94-4a20-8fda-1cd044590d3a",
+      "id": "99d0a706-7674-481f-a828-7b69e8c9795f",
       "name": "E-mail final au client",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
       "position": [
-        880,
+        1260,
         0
       ],
       "parameters": {
@@ -237,7 +237,9 @@
         "subject": "=Votre demande SAV {{ $('Lire le ticket').first().json.name }} : {{ $('Lire le ticket').first().json.decision === 'accepted' ? 'acceptée' : 'refusée' }}",
         "emailFormat": "html",
         "html": "={{ $json.content.parts[0].text.replace(/\\n/g, '<br>') }}<p>Cordialement,<br>Le service après-vente SmartTech Store</p>",
-        "options": {}
+        "options": {
+          "appendAttribution": false
+        }
       },
       "credentials": {
         "smtp": {
@@ -245,15 +247,15 @@
           "name": "Mailpit (test local)"
         }
       },
-      "webhookId": "4517ca96-40ec-4c13-bb04-ec92cce942ca"
+      "webhookId": "8f1fbd17-17fd-4918-8ee7-31f5723baa4b"
     },
     {
-      "id": "a6a34730-ec6a-419b-b3c9-e1eed202ced4",
+      "id": "2587af7c-b3be-4c18-aac5-738b16c50c4a",
       "name": "Enregistrer la réponse dans Odoo",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1100,
+        1520,
         0
       ],
       "parameters": {
@@ -274,12 +276,12 @@
       }
     },
     {
-      "id": "ca440855-b719-42c2-9e4e-a77ba3871f80",
+      "id": "774d47b3-53fe-4409-986e-9727453ecbd2",
       "name": "Gemini indisponible : réponse par défaut",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        880,
+        1260,
         220
       ],
       "parameters": {
@@ -300,13 +302,13 @@
       }
     },
     {
-      "id": "6076b889-6193-4d95-9ec2-9ce8ad533c47",
+      "id": "f8b21d87-237c-48f5-a96d-269aac9ecf20",
       "name": "Lire le ticket à valider",
       "type": "n8n-nodes-base.odoo",
       "typeVersion": 2,
       "position": [
-        660,
-        340
+        720,
+        360
       ],
       "parameters": {
         "authentication": "odooApi",
@@ -335,13 +337,13 @@
       }
     },
     {
-      "id": "f05ca168-913f-44e2-a5c5-7c3d8dc8965f",
+      "id": "04fc83e0-9811-4cbf-8400-087d2db6131f",
       "name": "Notifier le responsable SAV",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
       "position": [
-        880,
-        340
+        980,
+        360
       ],
       "parameters": {
         "fromEmail": "sav@smarttech-store.tn",
@@ -349,7 +351,9 @@
         "subject": "=[SAV {{ $json.priority === 'urgent' ? 'URGENT' : 'à valider' }}] {{ $json.name }} - {{ $json.partner_id[1] }}",
         "emailFormat": "html",
         "html": "=<p>Un ticket attend votre décision.</p><ul><li><b>Ticket :</b> {{ $json.name }}</li><li><b>Client :</b> {{ $json.partner_id[1] }}</li><li><b>Priorité :</b> {{ $json.priority }} — <b>sentiment :</b> {{ $json.sentiment }}</li><li><b>Résumé IA :</b> {{ $json.ai_summary }}</li><li><b>Motif :</b> {{ $json.ai_decision_reason }}</li></ul><p><a href=\"http://localhost:8069/odoo/action-smart_store_ai.action_smart_sav_ticket/{{ $json.id }}\">Ouvrir le ticket dans Odoo</a></p>",
-        "options": {}
+        "options": {
+          "appendAttribution": false
+        }
       },
       "credentials": {
         "smtp": {
@@ -357,7 +361,7 @@
           "name": "Mailpit (test local)"
         }
       },
-      "webhookId": "8f5ed2f4-4b56-42c5-99bb-910c753e7f61"
+      "webhookId": "4af228b7-7603-41de-8201-a18886b5bd5f"
     }
   ],
   "connections": {
