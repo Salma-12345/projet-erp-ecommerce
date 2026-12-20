@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mail_template_sav_accuse" model="mail.template">
+        <field name="name">SAV : accusé de réception</field>
+        <field name="model_id" ref="model_smart_sav_ticket"/>
+        <field name="subject">Votre demande {{ object.name }} est bien reçue</field>
+        <field name="email_from">SmartTech Store &lt;sav@smarttech-store.example&gt;</field>
+        <field name="partner_to">{{ object.partner_id.id }}</field>
+        <field name="lang">{{ object.partner_id.lang }}</field>
+        <field name="auto_delete" eval="False"/>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 14px;">
+    <p>Bonjour <t t-out="object.partner_id.name"/>,</p>
+    <p>Nous avons bien reçu votre demande de service après-vente <strong t-out="object.name"/>
+       concernant le produit <strong t-out="object.product_id.display_name"/>.</p>
+    <p>Notre équipe l'analyse et vous répondra très rapidement. Vous pouvez suivre son avancement
+       dans votre espace client, rubrique « Mes demandes SAV ».</p>
+    <p>Cordialement,<br/>Le service après-vente SmartTech Store</p>
+</div>
+        </field>
+    </record>
+</odoo>

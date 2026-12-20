@@ -12,6 +12,7 @@
         'stock',
         'account',
         'base_automation',
+        'portal',
     ],
     'data': [
         'security/smart_sav_groups.xml',
@@ -24,6 +25,10 @@
         'data/demo_data.xml',
         'data/automation.xml',
         'data/automation_lot4.xml',
+        'views/portal_sav_templates.xml',
+        'security/sav_portal_rules.xml',
+        'data/mail_template_sav.xml',
+
     ],
     'installable': True,
     'application': True,
