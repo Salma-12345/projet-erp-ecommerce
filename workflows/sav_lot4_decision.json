@@ -266,7 +266,16 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ reply: $('Rédiger la réponse (Gemini)').first().json.content.parts[0].text }) }}",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "db_projet"
+            }
+          ]
+        }
       },
       "credentials": {
         "httpHeaderAuth": {
@@ -281,7 +290,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1260,
+        1520,
         220
       ],
       "parameters": {
@@ -291,8 +300,17 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ reply: ($('Lire le ticket').first().json.ai_draft_reply || 'Votre demande a été traitée par notre service après-vente.') + ' (réponse envoyée sans reformulation : Gemini indisponible)' }) }}",
-        "options": {}
+        "jsonBody": "={{ JSON.stringify({ reply: ($('Lire le ticket').first().json.ai_draft_reply || 'Bonjour, votre demande a été ' + ($('Lire le ticket').first().json.decision === 'accepted' ? 'acceptée' : 'refusée') + ' par notre service après-vente.' + ($('Lire le ticket').first().json.decision_comment ? ' ' + $('Lire le ticket').first().json.decision_comment : '')) }) }}",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "db_projet"
+            }
+          ]
+        }
       },
       "credentials": {
         "httpHeaderAuth": {
@@ -362,6 +380,32 @@
         }
       },
       "webhookId": "4af228b7-7603-41de-8201-a18886b5bd5f"
+    },
+    {
+      "id": "6b10743c-7d61-42a8-8cc3-b75fddadb4ec",
+      "name": "E-mail de secours au client",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1260,
+        220
+      ],
+      "parameters": {
+        "fromEmail": "sav@smarttech-store.tn",
+        "toEmail": "={{ $('Lire le ticket').first().json.email }}",
+        "subject": "=Votre demande SAV {{ $('Lire le ticket').first().json.name }} : {{ $('Lire le ticket').first().json.decision === 'accepted' ? 'acceptée' : 'refusée' }}",
+        "emailFormat": "html",
+        "html": "=<p>{{ ($('Lire le ticket').first().json.ai_draft_reply || 'Bonjour, votre demande a été ' + ($('Lire le ticket').first().json.decision === 'accepted' ? 'acceptée' : 'refusée') + ' par notre service après-vente.' + ($('Lire le ticket').first().json.decision_comment ? ' ' + $('Lire le ticket').first().json.decision_comment : '')) }}</p><p>Cordialement,<br>Le service après-vente SmartTech Store</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "cryxlFF5Dw3ecT7D",
+          "name": "Mailpit (test local)"
+        }
+      }
     }
   ],
   "connections": {
@@ -452,7 +496,7 @@
         ],
         [
           {
-            "node": "Gemini indisponible : réponse par défaut",
+            "node": "E-mail de secours au client",
             "type": "main",
             "index": 0
           }
@@ -475,6 +519,17 @@
         [
           {
             "node": "Notifier le responsable SAV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E-mail de secours au client": {
+      "main": [
+        [
+          {
+            "node": "Gemini indisponible : réponse par défaut",
             "type": "main",
             "index": 0
           }

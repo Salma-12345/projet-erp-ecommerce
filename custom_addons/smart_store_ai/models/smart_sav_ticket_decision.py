@@ -84,9 +84,11 @@ class SmartSavTicketDecision(models.Model):
     def action_analyze(self):
         """Bouton « Analyser avec l'IA » : relance l'analyse dans n8n."""
         for ticket in self:
-            if ticket.state not in ('new', 'analysis_failed', 'to_validate'):
+            if ticket.state not in ('new', 'analyzing', 'analysis_failed', 'to_validate'):
                 raise UserError(_("Le ticket %s ne peut plus être analysé.", ticket.name))
-        self.write({'state': 'analyzing'})
+        # La date d'analyse est effacée : sinon la route /result (lot 3) refuse le nouveau
+        # résultat (« already_analyzed ») et le ticket reste bloqué en « En analyse ».
+        self.write({'state': 'analyzing', 'ai_analysis_date': False})
         self.message_post(body=_("Analyse IA demandée par %s.", self.env.user.name))
         self._send_to_n8n('analysis_requested')
         return True

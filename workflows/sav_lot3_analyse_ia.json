@@ -75,7 +75,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({contents:[{parts:[{text:\"Décris en français le dommage visible et dis si la photo concorde avec cette description du client : \" + $json.description},{inline_data:{mime_type:$json.photo_mime,data:$json.photo_base64}}]}]}) }}",
+        "jsonBody": "={{ JSON.stringify({ contents: [ { parts: [ { text: \"Décris en français le dommage visible et dis si la photo concorde avec cette description du client : \" + $json.description }, { inline_data: { mime_type: $json.photo_mime, data: $json.photo_base64 } } ] } ] }) }}",
         "options": {}
       },
       "retryOnFail": true,
@@ -111,7 +111,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({contents:[{parts:[{text:$json.prompt}]}],generationConfig:{responseMimeType:\"application/json\"}}) }}",
+        "jsonBody": "={{ JSON.stringify({ contents: [ { parts: [ { text: $json.prompt } ] } ], generationConfig: { responseMimeType: \"application/json\" } }) }}",
         "options": {}
       },
       "retryOnFail": true,

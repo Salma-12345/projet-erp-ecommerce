@@ -42,7 +42,7 @@
                         invisible="state not in ('new', 'analysis_failed')"/>
                 <button name="action_analyze" type="object" string="Relancer l'analyse"
                         icon="fa-refresh"
-                        invisible="state != 'to_validate'"/>
+                        invisible="state not in ('analyzing', 'to_validate')"/>
                 <button name="action_open_validate" type="object" string="Valider"
                         class="btn-success" icon="fa-check"
                         invisible="state != 'to_validate'"

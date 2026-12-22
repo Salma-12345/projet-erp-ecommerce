@@ -108,7 +108,16 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ state: 'analysis_failed', force: true, decision_reason: 'Échec du workflow ' + $json.workflow + ' (nœud ' + $json.node + ') : ' + $json.message + '. Traitement manuel nécessaire.' }) }}",
-        "options": {}
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Odoo-Database",
+              "value": "db_projet"
+            }
+          ]
+        }
       },
       "credentials": {
         "httpHeaderAuth": {
