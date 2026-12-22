@@ -16,6 +16,7 @@ Branche : `lot4-decision-pilotage` · État au 22/12/2026
 | n8n : branche « À valider » + notification du responsable | ✅ Fait et testé | `workflows/sav_lot4_decision.json`, `data/automation_lot4.xml` |
 | n8n : branche 2 (décision → Gemini → e-mail final) | ✅ Fait et testé | `workflows/sav_lot4_decision.json`, `controllers/decision.py` |
 | n8n : workflow d'erreur (« Analyse échouée ») | ✅ Fait et testé | `workflows/sav_lot4_erreur.json` |
+| E-mail de clôture au client | ✅ Fait et testé | `data/mail_template_cloture.xml` |
 | Données de démonstration (clients, commandes, catégories) | ✅ Fait | `data/demo_data.xml` (catégories : lot 3) |
 | Plan de tests (recette) | ✅ Rédigé et exécuté | `docs/plan_de_tests_lot4.md` |
 | Documentation du lot | ✅ Fait | `docs/README_lot4.md`, `docs/captures_lot4/` |

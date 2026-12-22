@@ -36,6 +36,9 @@ le poste de Mohamed avec les quatre lots réunis.
 | Données de démo | Règles métier : 5 j → retour possible ; 3 mois → garantie seule ; 14 mois → hors garantie | ✅ |
 | Workflow d'erreur | Panne simulée (client sans e-mail) dans le workflow commun, workflow d'erreur sélectionné → ticket « Analyse échouée » en 10 s avec motif + e-mail à l'équipe | ✅ |
 | Gemini indisponible | Panne simulée (modèle inexistant), décision acceptée puis refusée → e-mail de secours conforme à la décision, réponse enregistrée dans Odoo | ✅ |
+| Clôture | « Marquer résolu » sur `SAV/2026/0014` → état « Résolu » et e-mail « Votre demande SAV/2026/0014 est résolue » reçu par le client | ✅ |
+| Délai par catégorie | Demande classée « Livraison » par l'analyse IA → délai cible de 24 h sur le ticket (48 h avant correction) | ✅ |
+| Installation | Installation de la branche dans une base neuve : aucune erreur, données de démo créées | ✅ |
 | Relance d'analyse | « Relancer l'analyse » sur un ticket « À valider » → nouvelle analyse en 18 s, puis retour à « À valider » | ✅ |
 
 ## 3. Défauts trouvés pendant l'intégration et corrigés
@@ -44,6 +47,7 @@ le poste de Mohamed avec les quatre lots réunis.
 | « Relancer l'analyse » laissait le ticket bloqué en « En analyse » | La date d'analyse est effacée avant la relance |
 | Gemini indisponible : réponse enregistrée comme envoyée, mais aucun e-mail au client | E-mail de secours ajouté |
 | Corps JSON des nœuds Gemini du lot 3 coupé par n8n (`}}`) | Espaces ajoutés entre les accolades (remarque de Salma) |
+| Aucun e-mail de clôture, délai cible toujours à 48 h | Modèle d'e-mail ajouté, délai repris de la catégorie |
 
 ## 4. Limites connues
 - Les délais de la page Paramètres (14 jours, 12 mois) changent l'affichage dans Odoo, mais le nœud

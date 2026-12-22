@@ -16,6 +16,7 @@ Branche : `lot4-decision-pilotage` (construite sur la fusion des lots 2 et 3).
 | `views/ticket_views_lot4.xml` | Liste, formulaire, kanban, recherche, pivot, graphique, catégories, menus |
 | `views/sav_links_settings_views.xml` | Boutons intelligents et page Paramètres |
 | `data/automation_lot4.xml` | Action automatisée : ticket « À valider » → événement `to_validate` envoyé à n8n |
+| `data/mail_template_cloture.xml` | E-mail envoyé au client quand son ticket est marqué résolu |
 | `data/demo_data.xml` | 4 clients, 3 produits, 4 commandes (5 j, 10 j, 3 mois, 14 mois), 6 tickets |
 
 ### Partie n8n (`workflows/`)
@@ -57,6 +58,7 @@ mettre le nom de sa propre base, par exemple `smartstore`.
 - Les noms d'états sont ceux du lot 2 : `analyzing`, `resolved`, `analysis_failed`.
 
 ## Choix techniques
+- Le délai cible du ticket suit sa catégorie, y compris quand c'est l'analyse IA qui la choisit.
 - « Relancer l'analyse » efface la date d'analyse : la route du lot 3 accepte alors le nouveau résultat.
 - Si Gemini est indisponible (3 essais), le client reçoit un e-mail de secours fondé sur la décision et le
   commentaire du responsable, jamais sur le brouillon de l'IA (écrit avant la décision).
