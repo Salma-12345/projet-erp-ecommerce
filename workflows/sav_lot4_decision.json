@@ -300,7 +300,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ reply: ($('Lire le ticket').first().json.ai_draft_reply || 'Bonjour, votre demande a été ' + ($('Lire le ticket').first().json.decision === 'accepted' ? 'acceptée' : 'refusée') + ' par notre service après-vente.' + ($('Lire le ticket').first().json.decision_comment ? ' ' + $('Lire le ticket').first().json.decision_comment : '')) }) }}",
+        "jsonBody": "={{ JSON.stringify({ reply: ('Bonjour, votre demande ' + $('Lire le ticket').first().json.name + ' a été ' + ($('Lire le ticket').first().json.decision === 'accepted' ? 'acceptée' : 'refusée') + ' par notre responsable SAV.' + ($('Lire le ticket').first().json.decision_comment ? ' ' + $('Lire le ticket').first().json.decision_comment : '')) }) }}",
         "options": {},
         "sendHeaders": true,
         "headerParameters": {
@@ -395,7 +395,7 @@
         "toEmail": "={{ $('Lire le ticket').first().json.email }}",
         "subject": "=Votre demande SAV {{ $('Lire le ticket').first().json.name }} : {{ $('Lire le ticket').first().json.decision === 'accepted' ? 'acceptée' : 'refusée' }}",
         "emailFormat": "html",
-        "html": "=<p>{{ ($('Lire le ticket').first().json.ai_draft_reply || 'Bonjour, votre demande a été ' + ($('Lire le ticket').first().json.decision === 'accepted' ? 'acceptée' : 'refusée') + ' par notre service après-vente.' + ($('Lire le ticket').first().json.decision_comment ? ' ' + $('Lire le ticket').first().json.decision_comment : '')) }}</p><p>Cordialement,<br>Le service après-vente SmartTech Store</p>",
+        "html": "=<p>{{ ('Bonjour, votre demande ' + $('Lire le ticket').first().json.name + ' a été ' + ($('Lire le ticket').first().json.decision === 'accepted' ? 'acceptée' : 'refusée') + ' par notre responsable SAV.' + ($('Lire le ticket').first().json.decision_comment ? ' ' + $('Lire le ticket').first().json.decision_comment : '')) }}</p><p>Cordialement,<br>Le service après-vente SmartTech Store</p>",
         "options": {
           "appendAttribution": false
         }

@@ -1,7 +1,7 @@
 # État du lot 4 et liens avec les autres lots
 
 **Lot 4 : Décision et pilotage — Mohamed Gharbi**
-Branche : `lot4-decision-pilotage` · État au 16/12/2026
+Branche : `lot4-decision-pilotage` · État au 22/12/2026
 
 ---
 
@@ -26,16 +26,16 @@ modèle provisoire du lot 3 supprimé, manifeste, droits et `__init__.py` fusion
 
 ---
 
-## 2. Ce qui manque de ma part
+## 2. Intégration avec les autres lots
 
-| Reste à faire | Dépend de | Effort |
-|---|---|---|
-| Brancher mes deux branches n8n sur le **Switch commun** (sorties `decision` et `to_validate`) | Lot 1 (Salma) | ~10 min |
-| Remplacer l'URL du webhook `sav-decision` par l'URL du **webhook commun** dans les Paramètres | Lot 1 (Salma) | ~2 min |
-| Refaire les tests de recette **2, 3 et 8** avec tous les lots réunis | Lots 1 et 3 | ~20 min |
-| Rédiger **mon chapitre du rapport** (.docx) et ma partie du README général | — | à faire |
-| Préparer **ma partie de la présentation** (.pptx) et de la démonstration | — | à faire |
-| Relire la Pull Request de Mouadh (chaîne de relecture du cahier : Mouadh → Mohamed) ; ma propre PR est relue par Salma | Lot 3 | — |
+| Élément | État |
+|---|---|
+| Branches `decision` et `to_validate` raccordées à l'aiguillage commun | ✅ Fait |
+| URL du webhook commun dans les Paramètres | ✅ Fait |
+| Tests de recette 2, 3, 4 et 8 avec les quatre lots réunis | ✅ Faits (`docs/plan_de_tests_lot4.md`) |
+| Workflow d'erreur testé avec le workflow commun | ✅ Fait ; à sélectionner dans les réglages n8n de chaque poste (`docs/README_lot4.md`) |
+| E-mail de secours si Gemini est indisponible | ✅ Fait dans `sav_lot4_decision.json` ; à reporter dans le workflow commun (PR #2) |
+| Relecture croisée des Pull Requests | PR #1 approuvée par Salma |
 
 ---
 
@@ -61,13 +61,13 @@ modèle provisoire du lot 3 supprimé, manifeste, droits et `__init__.py` fusion
 |---|---|---|
 | **Lot 2 (Sarra)** | Modèle `smart.sav.ticket`, états, `_send_to_n8n()`, vues de base | Mes vues **héritent** des siennes ; mes boutons appellent sa méthode d'envoi vers n8n |
 | **Lot 3 (Mouadh)** | Champs `priority`, `sentiment`, `ai_summary`, `ai_draft_reply`, `category_id`, route `/smart/api/sav/<id>/result` | Kanban et filtres par priorité ; le brouillon de l'IA sert de base à la réponse finale ; le workflow d'erreur écrit « Analyse échouée » par sa route (`force: true`) |
-| **Lot 1 (Salma)** | Webhook commun + Switch | Point d'entrée unique de n8n : mes branches doivent s'y raccorder (non livré) |
+| **Lot 1 (Salma)** | Webhook commun + aiguillage | Point d'entrée unique de n8n : mes deux branches y sont raccordées |
 
 ### Ce que les autres lots utilisent du mien
 | Lot | Ce qu'il utilise de mon lot |
 |---|---|
 | **Lot 1** | Les paramètres (URL du webhook, jeton) ; le menu SAV Intelligent ; les groupes d'accès pour la règle portail |
-| **Lot 2** | La page Paramètres modifie ses délais (`smart_store.return_days`, `warranty_months`) ; le bouton « Analyser » relance son traitement |
+| **Lot 2** | La page Paramètres règle les délais affichés dans Odoo (`smart_store.return_days`, `warranty_months`) ; les règles n8n utilisent encore 14 jours et 12 mois en valeurs fixes ; le bouton « Analyser » relance le traitement |
 | **Lot 3** | Le passage à « À valider » écrit par sa route déclenche ma notification ; le paramètre « Magasinier » choisit qui reçoit son activité de retour |
 | **Tous** | Les données de démo et le plan de tests servent à la démonstration et à la recette finale |
 
@@ -81,10 +81,9 @@ modèle provisoire du lot 3 supprimé, manifeste, droits et `__init__.py` fusion
 
 ---
 
-## 4. Pour l'intégration (à faire par l'équipe)
-1. Partir de `lot4-decision-pilotage` (contient les lots 2, 3 et 4 fusionnés).
-2. Fusionner la branche du lot 1 quand elle est prête.
-3. Dans n8n : relier le Switch de Salma
-   - sortie `decision` → nœud « Lire le ticket » de mon workflow ;
-   - sortie `to_validate` → nœud « Lire le ticket à valider ».
-4. Ouvrir la Pull Request vers `main`, relecture croisée, puis recette complète (`docs/plan_de_tests_lot4.md`).
+## 4. Intégration
+Les quatre lots sont réunis dans `workflows/sav_workflow_principal.json` (lot 1, PR #2) :
+- sortie `decision` de l'aiguillage → nœud « Lire le ticket » ;
+- sortie `to_validate` → nœud « Lire le ticket à valider ».
+
+Recette complète : `docs/plan_de_tests_lot4.md`.

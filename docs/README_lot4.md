@@ -35,19 +35,31 @@ Branche : `lot4-decision-pilotage` (construite sur la fusion des lots 2 et 3).
    - « SmartTech jeton API (local) » (Header Auth : `Authorization` = `Bearer <jeton>`) ;
    - « n8n API (lecture exécutions) » (Header Auth : `X-N8N-API-KEY`, clé n8n avec le seul droit `execution:read`) ;
    - un compte SMTP (en démo : Mailpit, hôte `mailpit`, port 1025, sans authentification).
-4. Publier les deux workflows (le workflow d'erreur doit aussi être publié).
+4. Publier le workflow commun et le workflow d'erreur, puis ouvrir le workflow commun >
+   Settings > Error workflow et choisir « SAV - Lot 4 workflow d'erreur ». Ce réglage est à faire à la
+   main sur chaque poste : il n'est pas transporté par l'export JSON. Sans lui, un ticket en panne ne
+   passe pas en « Analyse échouée ».
 5. Dans Odoo, SAV Intelligent → Configuration → Paramètres :
-   URL du webhook `http://n8n:5678/webhook/sav-decision` et le même jeton que dans n8n.
+   URL du webhook commun `http://n8n:5678/webhook/sav` et le même jeton que dans n8n.
+
+Les deux branches du lot 4 font partie du workflow commun `workflows/sav_workflow_principal.json`
+(PR #2 ; installation complète : voir `docs/README_lot1.md`). `sav_lot4_decision.json` reste la version
+autonome du lot 4 (webhook `sav-decision`) : ne pas publier les deux en même temps pour la démo.
+
+Les appels HTTP vers Odoo envoient l'en-tête `X-Odoo-Database` (`db_projet` dans les fichiers du lot 4) :
+mettre le nom de sa propre base, par exemple `smartstore`.
 
 ## Points d'intégration avec les autres lots
-- **Lot 1 (Salma)** : quand le Switch commun existe, brancher sa sortie `decision` sur le nœud
-  « Lire le ticket » et sa sortie `to_validate` sur « Lire le ticket à valider » ; le webhook commun
-  remplace alors `sav-decision`.
+- **Lot 1 (Salma)** : le webhook commun `sav` et son aiguillage envoient l'événement `decision` vers
+  « Lire le ticket » et l'événement `to_validate` vers « Lire le ticket à valider ».
 - **Lot 3 (Mouadh)** : sa route `/result` met le ticket en `to_validate` ; l'action automatisée du lot 4
   déclenche alors la notification. Le workflow d'erreur réutilise cette route avec `force: true`.
 - Les noms d'états sont ceux du lot 2 : `analyzing`, `resolved`, `analysis_failed`.
 
 ## Choix techniques
+- « Relancer l'analyse » efface la date d'analyse : la route du lot 3 accepte alors le nouveau résultat.
+- Si Gemini est indisponible (3 essais), le client reçoit un e-mail de secours fondé sur la décision et le
+  commentaire du responsable, jamais sur le brouillon de l'IA (écrit avant la décision).
 - Les vues du lot 2 sont **héritées** (pas réécrites) pour garder le travail de Sarra intact.
 - Gemini `gemini-3.5-flash-lite` (le modèle 2.5 Flash du cahier n'est plus proposé aux nouveaux comptes).
 - Aucun secret dans le dépôt : jetons et clés sont dans les identifiants n8n et les paramètres Odoo.
