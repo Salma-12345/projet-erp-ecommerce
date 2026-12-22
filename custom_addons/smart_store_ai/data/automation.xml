@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="server_action_ticket_created" model="ir.actions.server">
+        <field name="name">SAV: notify n8n (new ticket)</field>
+        <field name="model_id" ref="model_smart_sav_ticket"/>
+        <field name="state">code</field>
+        <field name="code">records._send_to_n8n('new_ticket')</field>
+    </record>
+
+    <record id="automation_ticket_created" model="base.automation">
+        <field name="name">SAV: new ticket, call n8n</field>
+        <field name="model_id" ref="model_smart_sav_ticket"/>
+        <field name="trigger">on_create</field>
+        <field name="action_server_ids"
+               eval="[(4, ref('server_action_ticket_created'))]"/>
+    </record>
+</odoo>

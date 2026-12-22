@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Lot 4 : e-mail envoyé au client quand son ticket est marqué résolu -->
+    <record id="mail_template_sav_cloture" model="mail.template">
+        <field name="name">SAV : clôture du ticket</field>
+        <field name="model_id" ref="model_smart_sav_ticket"/>
+        <field name="subject">Votre demande {{ object.name }} est résolue</field>
+        <field name="email_from">SmartTech Store &lt;sav@smarttech-store.tn&gt;</field>
+        <field name="email_to">{{ object.email }}</field>
+        <field name="lang">{{ object.partner_id.lang }}</field>
+        <field name="auto_delete" eval="False"/>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 14px;">
+    <p>Bonjour <t t-out="object.partner_id.name"/>,</p>
+    <p>Votre demande <strong t-out="object.name"/><t t-if="object.product_id"> concernant le produit
+       <strong t-out="object.product_id.display_name"/></t> est maintenant résolue.</p>
+    <p>Si le problème persiste, répondez à ce message ou déposez une nouvelle demande.</p>
+    <p>Cordialement,<br/>Le service après-vente SmartTech Store</p>
+</div>
+        </field>
+    </record>
+</odoo>

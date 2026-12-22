@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Lot 4 : groupes « SAV / Utilisateur » et « SAV / Responsable » -->
+    <record id="res_groups_privilege_sav" model="res.groups.privilege">
+        <field name="name">SAV Intelligent</field>
+        <field name="sequence">50</field>
+    </record>
+
+    <record id="group_sav_user" model="res.groups">
+        <field name="name">Utilisateur</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="res_groups_privilege_sav"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Consulte et traite les tickets SAV.</field>
+    </record>
+
+    <record id="group_sav_manager" model="res.groups">
+        <field name="name">Responsable</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="res_groups_privilege_sav"/>
+        <field name="implied_ids" eval="[(4, ref('group_sav_user'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+        <field name="comment">Valide ou refuse les tickets sensibles et configure le module.</field>
+    </record>
+</odoo>

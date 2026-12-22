@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lot 4 (Mohamed Gharbi) : données de démonstration (clients, produits, commandes, tickets).
+     Les dates des commandes couvrent les trois cas des règles métier :
+     5 jours (retour possible), 3 mois (sous garantie), 14 mois (hors garantie). -->
+<odoo noupdate="1">
+    <!-- Produits -->
+    <record id="demo_product_laptop" model="product.product">
+        <field name="name">PC Portable SmartTech 15 / i5 / 16 Go / 512 Go SSD</field>
+        <field name="list_price">1899.0</field>
+        <field name="type">consu</field>
+        <field name="sale_ok" eval="True"/>
+    </record>
+    <record id="demo_product_battery" model="product.product">
+        <field name="name">Batterie de remplacement SmartTech 15</field>
+        <field name="list_price">189.0</field>
+        <field name="type">consu</field>
+        <field name="sale_ok" eval="True"/>
+    </record>
+    <record id="demo_product_mouse" model="product.product">
+        <field name="name">Souris sans fil SmartTech</field>
+        <field name="list_price">45.0</field>
+        <field name="type">consu</field>
+        <field name="sale_ok" eval="True"/>
+    </record>
+
+    <!-- Clients -->
+    <record id="demo_customer_amine" model="res.partner">
+        <field name="name">Amine Ben Salah</field>
+        <field name="email">amine.bensalah@example.com</field>
+        <field name="city">Sousse</field>
+        <field name="country_id" ref="base.tn"/>
+    </record>
+    <record id="demo_customer_ines" model="res.partner">
+        <field name="name">Ines Trabelsi</field>
+        <field name="email">ines.trabelsi@example.com</field>
+        <field name="city">Monastir</field>
+        <field name="country_id" ref="base.tn"/>
+    </record>
+    <record id="demo_customer_karim" model="res.partner">
+        <field name="name">Karim Jaziri</field>
+        <field name="email">karim.jaziri@example.com</field>
+        <field name="city">Tunis</field>
+        <field name="country_id" ref="base.tn"/>
+    </record>
+    <record id="demo_customer_sonia" model="res.partner">
+        <field name="name">Sonia Mabrouk</field>
+        <field name="email">sonia.mabrouk@example.com</field>
+        <field name="city">Sfax</field>
+        <field name="country_id" ref="base.tn"/>
+    </record>
+
+    <!-- Commandes -->
+    <record id="demo_order_recent" model="sale.order">
+        <field name="partner_id" ref="demo_customer_amine"/>
+        <field name="order_line" eval="[(0, 0, {'product_id': ref('demo_product_laptop'), 'product_uom_qty': 1})]"/>
+    </record>
+    <record id="demo_order_3_months" model="sale.order">
+        <field name="partner_id" ref="demo_customer_ines"/>
+        <field name="order_line" eval="[(0, 0, {'product_id': ref('demo_product_laptop'), 'product_uom_qty': 1}),
+                                        (0, 0, {'product_id': ref('demo_product_mouse'), 'product_uom_qty': 1})]"/>
+    </record>
+    <record id="demo_order_14_months" model="sale.order">
+        <field name="partner_id" ref="demo_customer_karim"/>
+        <field name="order_line" eval="[(0, 0, {'product_id': ref('demo_product_battery'), 'product_uom_qty': 1})]"/>
+    </record>
+    <record id="demo_order_10_days" model="sale.order">
+        <field name="partner_id" ref="demo_customer_sonia"/>
+        <field name="order_line" eval="[(0, 0, {'product_id': ref('demo_product_mouse'), 'product_uom_qty': 2})]"/>
+    </record>
+
+    <function model="sale.order" name="action_confirm"
+              eval="[[ref('demo_order_recent'), ref('demo_order_3_months'), ref('demo_order_14_months'), ref('demo_order_10_days')]]"/>
+
+    <!-- La confirmation remet la date à aujourd'hui : on fixe ensuite les dates voulues -->
+    <record id="demo_order_recent" model="sale.order">
+        <field name="date_order" eval="(DateTime.now() - relativedelta(days=5)).strftime('%Y-%m-%d %H:%M:%S')"/>
+    </record>
+    <record id="demo_order_3_months" model="sale.order">
+        <field name="date_order" eval="(DateTime.now() - relativedelta(months=3)).strftime('%Y-%m-%d %H:%M:%S')"/>
+    </record>
+    <record id="demo_order_14_months" model="sale.order">
+        <field name="date_order" eval="(DateTime.now() - relativedelta(months=14)).strftime('%Y-%m-%d %H:%M:%S')"/>
+    </record>
+    <record id="demo_order_10_days" model="sale.order">
+        <field name="date_order" eval="(DateTime.now() - relativedelta(days=10)).strftime('%Y-%m-%d %H:%M:%S')"/>
+    </record>
+
+    <!-- Tickets SAV dans différents états (kanban, pivot et démonstration) -->
+    <record id="demo_ticket_new" model="smart.sav.ticket">
+        <field name="partner_id" ref="demo_customer_amine"/>
+        <field name="sale_order_id" ref="demo_order_recent"/>
+        <field name="product_id" ref="demo_product_laptop"/>
+        <field name="ticket_type">return</field>
+        <field name="description">Le PC ne correspond pas à mes besoins, je souhaite le retourner. Il est comme neuf, dans son carton.</field>
+    </record>
+    <record id="demo_ticket_to_validate" model="smart.sav.ticket">
+        <field name="partner_id" ref="demo_customer_ines"/>
+        <field name="sale_order_id" ref="demo_order_3_months"/>
+        <field name="product_id" ref="demo_product_laptop"/>
+        <field name="ticket_type">repair</field>
+        <field name="category_id" ref="sav_category_screen"/>
+        <field name="state">to_validate</field>
+        <field name="priority">urgent</field>
+        <field name="sentiment">very_negative</field>
+        <field name="description">C'est inadmissible ! L'écran s'est fissuré tout seul après trois mois, j'ai besoin de ce PC pour mon travail. Je veux une solution immédiate.</field>
+        <field name="ai_summary">Écran fissuré sur un PC acheté il y a trois mois ; client très mécontent qui demande une réparation urgente.</field>
+        <field name="ai_photo_finding">Fissure en étoile en bas à droite de l'écran, compatible avec un choc.</field>
+        <field name="ai_decision_reason">Produit sous garantie, mais la photo suggère un choc : validation humaine nécessaire.</field>
+        <field name="ai_draft_reply">Bonjour Madame Trabelsi, nous sommes désolés pour ce désagrément. Votre PC est sous garantie ; un technicien va examiner l'écran afin de déterminer la prise en charge.</field>
+    </record>
+    <record id="demo_ticket_accepted" model="smart.sav.ticket">
+        <field name="partner_id" ref="demo_customer_sonia"/>
+        <field name="sale_order_id" ref="demo_order_10_days"/>
+        <field name="product_id" ref="demo_product_mouse"/>
+        <field name="ticket_type">exchange</field>
+        <field name="category_id" ref="sav_category_other"/>
+        <field name="state">accepted</field>
+        <field name="priority">normal</field>
+        <field name="sentiment">neutral</field>
+        <field name="description">Une des deux souris ne se connecte pas au récepteur.</field>
+        <field name="ai_summary">Souris défectueuse reçue il y a 10 jours, demande d'échange.</field>
+        <field name="ai_decision_reason">Commande de moins de 14 jours : échange accepté.</field>
+    </record>
+    <record id="demo_ticket_refused" model="smart.sav.ticket">
+        <field name="partner_id" ref="demo_customer_karim"/>
+        <field name="sale_order_id" ref="demo_order_14_months"/>
+        <field name="product_id" ref="demo_product_battery"/>
+        <field name="ticket_type">repair</field>
+        <field name="category_id" ref="sav_category_battery"/>
+        <field name="state">refused</field>
+        <field name="priority">low</field>
+        <field name="sentiment">neutral</field>
+        <field name="description">La batterie ne tient plus que 30 minutes.</field>
+        <field name="ai_summary">Batterie usée, achetée il y a 14 mois.</field>
+        <field name="ai_decision_reason">Commande de plus de 12 mois : garantie expirée.</field>
+    </record>
+    <record id="demo_ticket_in_progress" model="smart.sav.ticket">
+        <field name="partner_id" ref="demo_customer_ines"/>
+        <field name="sale_order_id" ref="demo_order_3_months"/>
+        <field name="product_id" ref="demo_product_mouse"/>
+        <field name="ticket_type">repair</field>
+        <field name="category_id" ref="sav_category_keyboard"/>
+        <field name="state">in_progress</field>
+        <field name="priority">high</field>
+        <field name="sentiment">negative</field>
+        <field name="description">Le bouton gauche de la souris ne répond plus.</field>
+        <field name="ai_summary">Bouton défectueux, produit sous garantie, réparation en cours.</field>
+    </record>
+    <record id="demo_ticket_resolved" model="smart.sav.ticket">
+        <field name="partner_id" ref="demo_customer_amine"/>
+        <field name="sale_order_id" ref="demo_order_recent"/>
+        <field name="product_id" ref="demo_product_laptop"/>
+        <field name="ticket_type">claim</field>
+        <field name="category_id" ref="sav_category_delivery"/>
+        <field name="state">resolved</field>
+        <field name="priority">normal</field>
+        <field name="sentiment">positive</field>
+        <field name="description">Le colis est arrivé avec un jour de retard, mais tout fonctionne.</field>
+        <field name="ai_summary">Simple retard de livraison, client satisfait du produit.</field>
+    </record>
+</odoo>

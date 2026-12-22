@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="sav_category_screen" model="smart.sav.category">
+        <field name="name">Écran</field>
+        <field name="description">Écran cassé, pixels morts, affichage défaillant</field>
+        <field name="target_delay">48</field>
+    </record>
+    <record id="sav_category_battery" model="smart.sav.category">
+        <field name="name">Batterie</field>
+        <field name="description">Autonomie faible, batterie gonflée, ne charge pas</field>
+        <field name="target_delay">72</field>
+    </record>
+    <record id="sav_category_keyboard" model="smart.sav.category">
+        <field name="name">Clavier</field>
+        <field name="description">Touches bloquées ou qui ne répondent pas</field>
+        <field name="target_delay">72</field>
+    </record>
+    <record id="sav_category_delivery" model="smart.sav.category">
+        <field name="name">Livraison</field>
+        <field name="description">Colis endommagé, retard, mauvais produit</field>
+        <field name="target_delay">24</field>
+    </record>
+    <record id="sav_category_other" model="smart.sav.category">
+        <field name="name">Autre</field>
+        <field name="description">Tout problème hors des autres catégories</field>
+        <field name="target_delay">48</field>
+    </record>
+</odoo>

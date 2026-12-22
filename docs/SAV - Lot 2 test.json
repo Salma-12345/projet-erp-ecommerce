@@ -1,0 +1,855 @@
+{
+  "name": "SAV - Lot 2 test",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sav-ticket",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -512,
+        -192
+      ],
+      "id": "0a0b0df1-2bd1-4f53-8e7d-d1205af4f845",
+      "name": "Webhook",
+      "webhookId": "c6b3f104-ecb2-4e69-b122-4f3b28f6abca"
+    },
+    {
+      "parameters": {
+        "authentication": "odooApi",
+        "resource": "custom",
+        "operation": "get",
+        "customResource": {
+          "__rl": true,
+          "value": "smart.sav.ticket",
+          "mode": "list",
+          "cachedResultName": "SAV Ticket"
+        },
+        "recordId": {
+          "__rl": true,
+          "value": "={{ $json.body.ticket_id }}",
+          "mode": "id"
+        },
+        "options": {
+          "fieldsList": "name, state, partner_id, email, sale_order_id, product_id, ticket_type"
+        }
+      },
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 2,
+      "position": [
+        -336,
+        -192
+      ],
+      "id": "b53d9767-0ad1-4c43-b35a-15284c18e781",
+      "name": "Get ticket",
+      "credentials": {
+        "odooApi": {
+          "id": "8DLAv0pdEJJOyVUt",
+          "name": "Odoo account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "odooApi",
+        "resource": "custom",
+        "operation": "get",
+        "customResource": {
+          "__rl": true,
+          "value": "sale.order",
+          "mode": "list",
+          "cachedResultName": "Sales Order"
+        },
+        "recordId": {
+          "__rl": true,
+          "value": "={{ $json.sale_order_id[0] }}",
+          "mode": "id"
+        },
+        "options": {
+          "fieldsList": "name, date_order"
+        }
+      },
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 2,
+      "position": [
+        -208,
+        -192
+      ],
+      "id": "2f2928b1-1516-4f50-9a43-56b93fac46a4",
+      "name": "Get order",
+      "credentials": {
+        "odooApi": {
+          "id": "8DLAv0pdEJJOyVUt",
+          "name": "Odoo account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "odooApi",
+        "resource": "custom",
+        "customResource": {
+          "__rl": true,
+          "value": "sale.order.line",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "options": {
+          "fieldsList": "product_id , order_id"
+        },
+        "filters": {
+          "filter": [
+            {
+              "fieldName": "order_id",
+              "value": "={{ $('Get order').first().json.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        -192
+      ],
+      "id": "1677d449-0cd7-4d23-b087-aedf855ff213",
+      "name": "Get order lines",
+      "alwaysOutputData": true,
+      "credentials": {
+        "odooApi": {
+          "id": "8DLAv0pdEJJOyVUt",
+          "name": "Odoo account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ---- Business rules (later: read from the Odoo settings) ----\nconst RETURN_DAYS = 14;\nconst WARRANTY_MONTHS = 12;\n\nconst ticket = $('Get ticket').first().json;\nconst order = $('Get order').first().json;\nconst lines = $input.all().map((i) => i.json).filter((l) => l.product_id);\n\n// 1. Stop if the ticket was already processed (no double analysis)\nconst PROCESSED = ['to_validate', 'accepted', 'refused', 'in_progress', 'resolved'];\nif (PROCESSED.includes(ticket.state)) {\n  return [];\n}\n\n// Odoo many2one fields come as [id, \"name\"]\nconst m2oId = (v) => (Array.isArray(v) ? v[0] : v);\n\n// 2. Dates\nconst now = new Date();\nconst raw = String(order.date_order);\nconst orderDate = new Date(raw.includes('T') ? raw : raw.replace(' ', 'T') + 'Z');\nconst daysElapsed = Math.floor((now - orderDate) / 86400000);\n\nconst warrantyLimit = new Date(orderDate);\nwarrantyLimit.setUTCMonth(warrantyLimit.getUTCMonth() + WARRANTY_MONTHS);\n\nconst returnEligible = daysElapsed <= RETURN_DAYS;\nconst underWarranty = now <= warrantyLimit;\n\n// 3. Is the product part of the order?\nconst productId = m2oId(ticket.product_id);\nconst productInOrder = lines.some((l) => m2oId(l.product_id) === productId);\n\n// 4. Decision\nlet eligible = true;\nlet reason = '';\n\nif (!productId || !productInOrder) {\n  eligible = false;\n  reason = 'Le produit concerné ne figure pas dans la commande indiquée.';\n} else if (['return', 'exchange'].includes(ticket.ticket_type)) {\n  if (!returnEligible) {\n    eligible = false;\n    reason = `Le délai de retour de ${RETURN_DAYS} jours est dépassé (${daysElapsed} jours depuis la commande).`;\n  }\n} else if (!underWarranty) {\n  eligible = false;\n  reason = `La garantie de ${WARRANTY_MONTHS} mois est expirée (commande passée il y a ${daysElapsed} jours).`;\n}\n\nreturn [\n  {\n    json: {\n      ticket_id: ticket.id,\n      ticket_name: ticket.name,\n      ticket_type: ticket.ticket_type,\n      customer_name: Array.isArray(ticket.partner_id) ? ticket.partner_id[1] : '',\n      customer_email: ticket.email,\n      days_elapsed: daysElapsed,\n      return_eligible: returnEligible,\n      under_warranty: underWarranty,\n      product_in_order: productInOrder,\n      eligible,\n      reason,\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        80,
+        -192
+      ],
+      "id": "ce7098d6-3a15-4d24-9a3c-2b0a9e952033",
+      "name": "Rules check"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "121a1eab-5160-4f3d-ad01-c2bd3b18e5a6",
+              "leftValue": "={{ $json.eligible }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        -192
+      ],
+      "id": "29168caf-5f0b-4c9b-b03b-0e3c7244e8c2",
+      "name": "Eligible?"
+    },
+    {
+      "parameters": {
+        "authentication": "odooApi",
+        "resource": "custom",
+        "operation": "update",
+        "customResource": {
+          "__rl": true,
+          "value": "smart.sav.ticket",
+          "mode": "list",
+          "cachedResultName": "SAV Ticket"
+        },
+        "recordId": {
+          "__rl": true,
+          "value": "={{ $json.ticket_id }}",
+          "mode": "id"
+        },
+        "fieldsToSend": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "state": "refused"
+          },
+          "matchingColumns": [
+            "state"
+          ],
+          "schema": [
+            {
+              "id": "message_needaction",
+              "displayName": "Action Needed",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "boolean"
+            },
+            {
+              "id": "activity_ids",
+              "displayName": "Activities",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "array"
+            },
+            {
+              "id": "activity_exception_decoration",
+              "displayName": "Activity Exception Decoration",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Alert",
+                  "value": "warning"
+                },
+                {
+                  "name": "Error",
+                  "value": "danger"
+                }
+              ]
+            },
+            {
+              "id": "activity_state",
+              "displayName": "Activity State",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Overdue",
+                  "value": "overdue"
+                },
+                {
+                  "name": "Today",
+                  "value": "today"
+                },
+                {
+                  "name": "Planned",
+                  "value": "planned"
+                }
+              ]
+            },
+            {
+              "id": "activity_type_icon",
+              "displayName": "Activity Type Icon",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "string"
+            },
+            {
+              "id": "message_attachment_count",
+              "displayName": "Attachment Count",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "number"
+            },
+            {
+              "id": "create_uid",
+              "displayName": "Created by",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "string"
+            },
+            {
+              "id": "create_date",
+              "displayName": "Created on",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "dateTime"
+            },
+            {
+              "id": "partner_id",
+              "displayName": "Customer",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "removed": true,
+              "type": "string"
+            },
+            {
+              "id": "email",
+              "displayName": "Customer email",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "removed": true,
+              "type": "string"
+            },
+            {
+              "id": "days_since_order",
+              "displayName": "Days since order",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "number"
+            },
+            {
+              "id": "deadline_exceeded",
+              "displayName": "Deadline exceeded",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "boolean"
+            },
+            {
+              "id": "description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "removed": true,
+              "type": "string"
+            },
+            {
+              "id": "display_name",
+              "displayName": "Display Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "string"
+            },
+            {
+              "id": "return_eligible",
+              "displayName": "Eligible for return",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "boolean"
+            },
+            {
+              "id": "message_follower_ids",
+              "displayName": "Followers",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "array"
+            },
+            {
+              "id": "message_partner_ids",
+              "displayName": "Followers (Partners)",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "array"
+            },
+            {
+              "id": "has_message",
+              "displayName": "Has Message",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "boolean"
+            },
+            {
+              "id": "activity_exception_icon",
+              "displayName": "Icon",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "string"
+            },
+            {
+              "id": "id",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "number"
+            },
+            {
+              "id": "message_is_follower",
+              "displayName": "Is Follower",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "boolean"
+            },
+            {
+              "id": "write_uid",
+              "displayName": "Last Updated by",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "string"
+            },
+            {
+              "id": "write_date",
+              "displayName": "Last Updated on",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "dateTime"
+            },
+            {
+              "id": "message_has_error",
+              "displayName": "Message Delivery error",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "boolean"
+            },
+            {
+              "id": "message_ids",
+              "displayName": "Messages",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "array"
+            },
+            {
+              "id": "my_activity_date_deadline",
+              "displayName": "My Activity Deadline",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "dateTime"
+            },
+            {
+              "id": "activity_date_deadline",
+              "displayName": "Next Activity Deadline",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "dateTime"
+            },
+            {
+              "id": "activity_summary",
+              "displayName": "Next Activity Summary",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "removed": true,
+              "type": "string"
+            },
+            {
+              "id": "activity_type_id",
+              "displayName": "Next Activity Type",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "removed": true,
+              "type": "string"
+            },
+            {
+              "id": "message_needaction_counter",
+              "displayName": "Number of Actions",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "number"
+            },
+            {
+              "id": "message_has_error_counter",
+              "displayName": "Number of errors",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "number"
+            },
+            {
+              "id": "sale_order_id",
+              "displayName": "Order",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "removed": true,
+              "type": "string"
+            },
+            {
+              "id": "order_date",
+              "displayName": "Order date",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "dateTime"
+            },
+            {
+              "id": "product_id",
+              "displayName": "Product",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "removed": true,
+              "type": "string"
+            },
+            {
+              "id": "rating_ids",
+              "displayName": "Ratings",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "array"
+            },
+            {
+              "id": "name",
+              "displayName": "Reference",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "string"
+            },
+            {
+              "id": "user_id",
+              "displayName": "Responsible",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "removed": true,
+              "type": "string"
+            },
+            {
+              "id": "activity_user_id",
+              "displayName": "Responsible User",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "string"
+            },
+            {
+              "id": "message_has_sms_error",
+              "displayName": "SMS Delivery error",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "boolean"
+            },
+            {
+              "id": "state",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "removed": false,
+              "type": "options",
+              "options": [
+                {
+                  "name": "New",
+                  "value": "new"
+                },
+                {
+                  "name": "Analysing",
+                  "value": "analyzing"
+                },
+                {
+                  "name": "To validate",
+                  "value": "to_validate"
+                },
+                {
+                  "name": "Accepted",
+                  "value": "accepted"
+                },
+                {
+                  "name": "Refused",
+                  "value": "refused"
+                },
+                {
+                  "name": "In progress",
+                  "value": "in_progress"
+                },
+                {
+                  "name": "Resolved",
+                  "value": "resolved"
+                },
+                {
+                  "name": "Analysis failed",
+                  "value": "analysis_failed"
+                }
+              ]
+            },
+            {
+              "id": "target_hours",
+              "displayName": "Target time (hours)",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "removed": true,
+              "type": "number"
+            },
+            {
+              "id": "ticket_type",
+              "displayName": "Type",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "removed": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Return",
+                  "value": "return"
+                },
+                {
+                  "name": "Exchange",
+                  "value": "exchange"
+                },
+                {
+                  "name": "Repair",
+                  "value": "repair"
+                },
+                {
+                  "name": "Claim",
+                  "value": "claim"
+                }
+              ]
+            },
+            {
+              "id": "under_warranty",
+              "displayName": "Under warranty",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "boolean"
+            },
+            {
+              "id": "website_message_ids",
+              "displayName": "Website Messages",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": false,
+              "removed": true,
+              "type": "array"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 2,
+      "position": [
+        192,
+        32
+      ],
+      "id": "238d6cea-f629-43b2-8f86-5d1aea55266b",
+      "name": "Refuse ticket",
+      "credentials": {
+        "odooApi": {
+          "id": "8DLAv0pdEJJOyVUt",
+          "name": "Odoo account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "draouilsarra@gmail.com",
+        "toEmail": "={{ $('Rules check').first().json.customer_email }}",
+        "subject": "=Votre demande SAV {{ $('Rules check').first().json.ticket_name }} : décision",
+        "html": "=<p>Bonjour {{ $('Rules check').first().json.customer_name }},</p>\n<p>Nous avons bien étudié votre demande SAV <b>{{ $('Rules check').first().json.ticket_name }}</b>.</p>\n<p>Malheureusement, nous ne pouvons pas y donner suite. <b>Motif :</b> {{ $('Rules check').first().json.reason }}</p>\n<p>Si vous pensez qu'il s'agit d'une erreur, répondez à ce message et notre équipe reviendra vers vous.</p>\n<p>Cordialement,<br>Le service après-vente SmartTech Store</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        416,
+        32
+      ],
+      "id": "2bfc6c22-838b-4aad-9b3c-683fbcc2cca7",
+      "name": "Send refusal email",
+      "webhookId": "cd04865d-6201-49ea-a2fb-24ada766e231",
+      "credentials": {
+        "smtp": {
+          "id": "k5lbcyo5lgvO9WHL",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get ticket": {
+      "main": [
+        [
+          {
+            "node": "Get order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get order": {
+      "main": [
+        [
+          {
+            "node": "Get order lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get order lines": {
+      "main": [
+        [
+          {
+            "node": "Rules check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rules check": {
+      "main": [
+        [
+          {
+            "node": "Eligible?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eligible?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Refuse ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refuse ticket": {
+      "main": [
+        [
+          {
+            "node": "Send refusal email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "a587a16e-b02d-4e86-86f9-74b43d60112b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c1c6b80e5c31897c8c75886f37fc3b44f5862ff66cb75bc93f5b4911ac4e086b"
+  },
+  "nodeGroups": [],
+  "id": "aWKroh9tcDmcwA8a",
+  "tags": []
+}
