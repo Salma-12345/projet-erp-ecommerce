@@ -3,6 +3,7 @@
     'version': '19.0.1.0.0',
     'summary': 'Service après-vente intelligent avec n8n et Gemini',
     'category': 'Website',
+    'author': 'Salma El Abed, Sarra Draouil, Mouadh Dhaoui, Mohamed Gharbi',
     'depends': [
         'base',
         'mail',
@@ -18,6 +19,7 @@
         'security/ir.model.access.csv',
         'data/sequence.xml',
         'data/sav_category_data.xml',
+        'data/mail_template_cloture.xml',
         'views/ticket_views.xml',
         'views/ticket_views_lot4.xml',
         'views/sav_links_settings_views.xml',

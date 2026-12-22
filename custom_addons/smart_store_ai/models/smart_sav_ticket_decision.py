@@ -80,6 +80,24 @@ class SmartSavTicketDecision(models.Model):
         if self.category_id.target_delay:
             self.target_hours = self.category_id.target_delay
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Le délai cible du ticket est celui de sa catégorie (24 h, 48 h, 72 h...)."""
+        for vals in vals_list:
+            if vals.get('category_id') and 'target_hours' not in vals:
+                category = self.env['smart.sav.category'].browse(vals['category_id'])
+                if category.target_delay:
+                    vals['target_hours'] = category.target_delay
+        return super().create(vals_list)
+
+    def write(self, vals):
+        # L'analyse IA (route du lot 3) écrit la catégorie : le délai cible doit suivre.
+        if vals.get('category_id') and 'target_hours' not in vals:
+            category = self.env['smart.sav.category'].browse(vals['category_id'])
+            if category.target_delay:
+                vals = dict(vals, target_hours=category.target_delay)
+        return super().write(vals)
+
     # ------------------------------------------------------------------ boutons
     def action_analyze(self):
         """Bouton « Analyser avec l'IA » : relance l'analyse dans n8n."""
@@ -142,5 +160,9 @@ class SmartSavTicketDecision(models.Model):
             if ticket.state not in ('accepted', 'in_progress'):
                 raise UserError(_("Le ticket %s n'est pas en cours de traitement.", ticket.name))
         self.write({'state': 'resolved'})
-        self.message_post(body=_("Ticket résolu par %s.", self.env.user.name))
+        template = self.env.ref('smart_store_ai.mail_template_sav_cloture', raise_if_not_found=False)
+        for ticket in self:
+            ticket.message_post(body=_("Ticket résolu par %s.", self.env.user.name))
+            if template and ticket.email:
+                template.sudo().send_mail(ticket.id, force_send=True)
         return True
