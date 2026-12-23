@@ -30,6 +30,11 @@ services:
       - N8N_PORT=5678
       - N8N_SECURE_COOKIE=false
 
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"
+
 volumes:
   odoo19-db-data:
   odoo19-web-data:

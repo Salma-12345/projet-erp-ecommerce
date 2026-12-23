@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_smart_sav_ticket_list" model="ir.ui.view">
+        <field name="name">smart.sav.ticket.list</field>
+        <field name="model">smart.sav.ticket</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="sale_order_id"/>
+                <field name="product_id"/>
+                <field name="ticket_type"/>
+                <field name="days_since_order"/>
+                <field name="return_eligible"/>
+                <field name="under_warranty"/>
+                <field name="deadline_exceeded"/>
+                <field name="state"/>
+                <field name="user_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_smart_sav_ticket_form" model="ir.ui.view">
+        <field name="name">smart.sav.ticket.form</field>
+        <field name="model">smart.sav.ticket</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="new,analyzing,to_validate,accepted,in_progress,resolved"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Request">
+                            <field name="partner_id"/>
+                            <field name="email"/>
+                            <field name="sale_order_id"/>
+                            <field name="product_id"/>
+                            <field name="ticket_type"/>
+                            <field name="user_id"/>
+                        </group>
+                        <group string="Business rules">
+                            <field name="order_date"/>
+                            <field name="days_since_order"/>
+                            <field name="return_eligible"/>
+                            <field name="under_warranty"/>
+                            <field name="target_hours"/>
+                            <field name="deadline_exceeded"/>
+                        </group>
+                    </group>
+                    <field name="description" placeholder="Describe the problem..."/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_smart_sav_ticket" model="ir.actions.act_window">
+        <field name="name">SAV Tickets</field>
+        <field name="res_model">smart.sav.ticket</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_smart_sav_root" name="SAV Intelligent" sequence="50"/>
+    <menuitem id="menu_smart_sav_tickets" name="Tickets"
+              parent="menu_smart_sav_root"
+              action="action_smart_sav_ticket" sequence="10"/>
+</odoo>

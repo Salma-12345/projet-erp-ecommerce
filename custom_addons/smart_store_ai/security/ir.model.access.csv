@@ -1,0 +1,8 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_smart_sav_ticket_user,smart.sav.ticket user,model_smart_sav_ticket,base.group_user,1,1,1,0
+access_sav_category_user,sav.category.user,model_smart_sav_category,base.group_user,1,0,0,0
+access_sav_category_admin,sav.category.admin,model_smart_sav_category,base.group_system,1,1,1,1
+access_smart_sav_ticket_manager,smart.sav.ticket manager,model_smart_sav_ticket,group_sav_manager,1,1,1,1
+access_smart_sav_decision_wizard,smart.sav.decision.wizard manager,model_smart_sav_decision_wizard,group_sav_manager,1,1,1,1
+access_smart_sav_ticket_portal,smart.sav.ticket portal,model_smart_sav_ticket,base.group_portal,1,0,0,0
+access_smart_sav_category_portal,smart.sav.category portal,model_smart_sav_category,base.group_portal,1,0,0,0

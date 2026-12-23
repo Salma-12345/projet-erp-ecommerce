@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ===== Pièce 1 : formulaire /sav ===== -->
+    <template id="sav_formulaire" name="Formulaire SAV">
+        <t t-call="website.layout">
+            <div class="container py-5" style="max-width: 720px;">
+                <h1 class="mb-2">Demande de service après-vente</h1>
+                <p class="text-muted mb-4">Un problème avec un produit acheté ? Décrivez-le, nous vous répondons rapidement.</p>
+
+                <div t-if="not lignes" class="alert alert-info">
+                    Vous n'avez pas encore de commande confirmée.
+                </div>
+
+                <form t-else="" action="/sav/envoyer" method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold" for="ligne_id">Commande et produit concernés</label>
+                        <select class="form-select" name="ligne_id" id="ligne_id" required="required">
+                            <t t-foreach="lignes" t-as="ligne">
+                                <option t-att-value="ligne.id">
+                                    <t t-out="ligne.order_id.name"/> : <t t-out="ligne.product_id.display_name"/>
+                                </option>
+                            </t>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold" for="ticket_type">Type de demande</label>
+                        <select class="form-select" name="ticket_type" id="ticket_type">
+                            <option value="return">Retour</option>
+                            <option value="exchange">Échange</option>
+                            <option value="repair">Réparation</option>
+                            <option value="claim">Réclamation</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold" for="description">Description du problème</label>
+                        <textarea class="form-control" name="description" id="description" rows="5" required="required"
+                                  placeholder="Exemple : l'écran est fissuré depuis hier, l'image est coupée."></textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold" for="photos">Photos (facultatif)</label>
+                        <input class="form-control" type="file" name="photos" id="photos" accept="image/*" multiple="multiple"/>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Envoyer ma demande</button>
+                </form>
+            </div>
+        </t>
+    </template>
+
+    <template id="sav_merci" name="Demande SAV envoyée">
+        <t t-call="website.layout">
+            <div class="container py-5 text-center" style="max-width: 720px;">
+                <h1>Merci, votre demande est bien enregistrée</h1>
+                <p class="lead">Référence : <strong t-out="ticket.name"/></p>
+                <p>Vous allez recevoir un e-mail de confirmation et pourrez suivre votre demande dans votre espace client.</p>
+                <a t-attf-href="/my/sav/#{ticket.id}" class="btn btn-primary me-2">Suivre ma demande</a>
+                <a href="/sav" class="btn btn-secondary">Faire une autre demande</a>
+            </div>
+        </t>
+    </template>
+
+    <!-- ===== Pièce 2 : portail /my/sav ===== -->
+
+    <!-- La carte « Mes demandes SAV » sur la page « Mon compte » (/my) -->
+    <template id="portal_my_home_sav" name="Portail : Mes demandes SAV" inherit_id="portal.portal_my_home" priority="40">
+        <xpath expr="//div[hasclass('o_portal_docs')]" position="before">
+            <t t-set="portal_client_category_enable" t-value="True"/>
+        </xpath>
+        <div id="portal_client_category" position="inside">
+            <t t-call="portal.portal_docs_entry">
+                <t t-set="title">Mes demandes SAV</t>
+                <t t-set="url" t-value="'/my/sav'"/>
+                <t t-set="text">Suivez vos retours, échanges et réparations</t>
+                <t t-set="placeholder_count" t-value="'sav_count'"/>
+            </t>
+        </div>
+    </template>
+
+    <!-- Le fil d'Ariane : Accueil > Mes demandes SAV > SAV/2026/0005 -->
+    <template id="portal_breadcrumbs_sav" name="Portail : fil d'Ariane SAV" inherit_id="portal.portal_breadcrumbs" priority="40">
+        <xpath expr="//ol[hasclass('o_portal_submenu')]" position="inside">
+            <li t-if="page_name == 'sav'" class="breadcrumb-item">Mes demandes SAV</li>
+            <li t-if="page_name == 'sav_detail'" class="breadcrumb-item"><a href="/my/sav">Mes demandes SAV</a></li>
+            <li t-if="page_name == 'sav_detail'" class="breadcrumb-item"><t t-out="ticket.name"/></li>
+        </xpath>
+    </template>
+
+    <!-- La liste des demandes -->
+    <template id="portal_my_sav" name="Mes demandes SAV">
+        <t t-call="portal.portal_layout">
+            <div class="d-flex justify-content-between align-items-center my-3">
+                <h3 class="mb-0">Mes demandes SAV</h3>
+                <a href="/sav" class="btn btn-primary">Nouvelle demande</a>
+            </div>
+            <div t-if="not tickets" class="alert alert-info">Vous n'avez encore aucune demande SAV.</div>
+            <t t-else="" t-call="portal.portal_table">
+                <thead>
+                    <tr>
+                        <th>Référence</th>
+                        <th>Produit</th>
+                        <th>Type</th>
+                        <th>Date</th>
+                        <th class="text-end">État</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="tickets" t-as="ticket">
+                        <td><a t-attf-href="/my/sav/#{ticket.id}" t-out="ticket.name"/></td>
+                        <td t-out="ticket.product_id.display_name"/>
+                        <td t-out="types.get(ticket.ticket_type)"/>
+                        <td t-out="ticket.create_date" t-options="{'widget': 'date'}"/>
+                        <td class="text-end"><span class="badge text-bg-light border" t-out="etats.get(ticket.state)"/></td>
+                    </tr>
+                </tbody>
+            </t>
+        </t>
+    </template>
+
+    <!-- Le détail d'une demande -->
+    <template id="portal_my_sav_detail" name="Détail d'une demande SAV">
+        <t t-call="portal.portal_layout">
+            <div class="card my-3">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">Demande <t t-out="ticket.name"/></h4>
+                    <span class="badge text-bg-primary fs-6" t-out="etats.get(ticket.state)"/>
+                </div>
+                <div class="card-body">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6"><strong>Commande :</strong> <t t-out="ticket.sale_order_id.name"/></div>
+                        <div class="col-md-6"><strong>Produit :</strong> <t t-out="ticket.product_id.display_name"/></div>
+                        <div class="col-md-6"><strong>Type :</strong> <t t-out="types.get(ticket.ticket_type)"/></div>
+                        <div class="col-md-6"><strong>Date :</strong> <t t-out="ticket.create_date" t-options="{'widget': 'date'}"/></div>
+                    </div>
+                    <h5>Votre description</h5>
+                    <p style="white-space: pre-line;" t-out="ticket.description"/>
+                    <div t-if="photos">
+                        <h5>Photos jointes</h5>
+                        <ul>
+                            <li t-foreach="photos" t-as="photo" t-out="photo.name"/>
+                        </ul>
+                    </div>
+                    <div t-if="ticket.final_reply" class="alert alert-success mt-3">
+                        <h5>Réponse du service après-vente</h5>
+                        <p class="mb-0" style="white-space: pre-line;" t-out="ticket.final_reply"/>
+                    </div>
+                </div>
+            </div>
+            <a href="/my/sav" class="btn btn-secondary">Retour à mes demandes</a>
+        </t>
+    </template>
+
+</odoo>
